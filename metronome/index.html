@@ -1,0 +1,314 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#020617">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Piano Metronome</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    min-height: 100vh;
+    background: #020617;
+    color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .card {
+    width: 100%;
+    max-width: 560px;
+    background: #0f172a;
+    border: 1px solid #1e293b;
+    border-radius: 24px;
+    padding: 24px;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.5);
+  }
+  header { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 20px; }
+  h1 { font-size: 1.35rem; font-weight: 700; }
+  #marking { font-size: 0.85rem; color: #fbbf24; font-style: italic; cursor: pointer; padding: 4px 8px; border-radius: 8px; border: 1px dashed #334155; user-select: none; }
+  #marking:hover { background: #1e293b; }
+  #tempoPanel {
+    display: none;
+    margin: -12px 0 18px 0;
+    background: #1e293b;
+    border: 1px solid #334155;
+    border-radius: 14px;
+    padding: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  #tempoPanel.open { display: block; }
+  .tempoItem {
+    display: flex; justify-content: space-between; align-items: center;
+    width: 100%; text-align: left;
+    background: transparent; color: #e2e8f0; border: none; border-radius: 8px;
+    padding: 9px 12px; font-size: 0.95rem; cursor: pointer;
+  }
+  .tempoItem:hover { background: #334155; }
+  .tempoItem.current { background: #f59e0b; color: #020617; font-weight: 700; }
+  .tempoItem .bpmTag { font-size: 0.75rem; color: #94a3b8; font-variant-numeric: tabular-nums; }
+  .tempoItem.current .bpmTag { color: #020617; }
+  #beats { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 20px; }
+  .beat {
+    border-radius: 50%;
+    background: #1e293b;
+    transition: background 60ms, transform 60ms, box-shadow 60ms;
+  }
+  .beat.down { width: 44px; height: 44px; }
+  .beat:not(.down) { width: 34px; height: 34px; }
+  .beat.active.down { background: #fbbf24; transform: scale(1.15); box-shadow: 0 0 24px rgba(251,191,36,0.7); }
+  .beat.active:not(.down) { background: #38bdf8; transform: scale(1.15); box-shadow: 0 0 18px rgba(56,189,248,0.6); }
+  #bpmDisplay { text-align: center; margin-bottom: 16px; }
+  #bpmDisplay .num { font-size: 4.5rem; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  #bpmDisplay .unit { color: #94a3b8; margin-left: 6px; }
+  input[type=range] { width: 100%; accent-color: #fbbf24; margin-bottom: 4px; }
+  .rangeLabels { display: flex; justify-content: space-between; font-size: 0.7rem; color: #64748b; margin-bottom: 14px; }
+  .bpmControls { display: flex; align-items: center; gap: 6px; margin-bottom: 18px; }
+  .bpmControls button {
+    background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px;
+    padding: 10px 12px; font-size: 1rem; font-weight: 600; cursor: pointer;
+  }
+  .bpmControls button:active { background: #334155; }
+  #bpmInput {
+    width: 84px; text-align: center; font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums;
+    background: #1e293b; color: #e2e8f0; border: 1px solid #334155; border-radius: 10px; padding: 8px;
+  }
+  #tapBtn { margin-left: auto; background: #4f46e5; border-color: #4f46e5; color: #fff; }
+  #tapBtn:active { background: #6366f1; }
+  .sectionLabel { text-align: center; font-size: 0.8rem; color: #94a3b8; margin-bottom: 8px; }
+  .sigRow { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 18px; }
+  .sigRow button {
+    padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 0.9rem; cursor: pointer;
+    background: #1e293b; color: #cbd5e1; border: 1px solid #334155;
+  }
+  .sigRow button.active { background: #f59e0b; color: #020617; border-color: #f59e0b; }
+  #startBtn {
+    display: block; margin: 0 auto; padding: 16px 56px; border: none; border-radius: 999px;
+    font-size: 1.15rem; font-weight: 700; cursor: pointer;
+    background: #10b981; color: #020617; box-shadow: 0 10px 30px rgba(16,185,129,0.3);
+  }
+  #startBtn.stop { background: #e11d48; color: #fff; box-shadow: 0 10px 30px rgba(225,29,72,0.3); }
+</style>
+</head>
+<body>
+<div class="card">
+  <header>
+    <h1>🎹 Piano Metronome</h1>
+    <span id="marking" title="Tap to pick a tempo"></span>
+  </header>
+  <div id="tempoPanel"></div>
+  <div id="beats"></div>
+  <div id="bpmDisplay"><span class="num" id="bpmNum">90</span><span class="unit">BPM</span></div>
+  <input type="range" id="bpmSlider" min="20" max="300" step="1" value="90">
+  <div class="rangeLabels"><span>20</span><span>300</span></div>
+  <div class="bpmControls">
+    <button data-delta="-5">−5</button>
+    <button data-delta="-1">−1</button>
+    <input type="number" id="bpmInput" min="20" max="300" value="90">
+    <button data-delta="1">+1</button>
+    <button data-delta="5">+5</button>
+    <button id="tapBtn">Tap</button>
+  </div>
+  <div class="sectionLabel">Time signature</div>
+  <div class="sigRow" id="sigRow"></div>
+  <div class="sectionLabel">Volume</div>
+  <input type="range" id="volSlider" min="0" max="100" step="1" value="70" style="accent-color:#38bdf8">
+  <div style="height:18px"></div>
+  <button id="startBtn">▶ Start</button>
+</div>
+
+<script>
+(function () {
+  var SIGNATURES = ["2/4","3/4","4/4","5/4","6/8","7/8","9/8","12/8"];
+  var BEATS = [2,3,4,5,6,7,9,12];
+
+  var bpm = 90, sigIndex = 2, running = false, volume = 0.7;
+  var audioCtx = null, nextNoteTime = 0, beatInBar = 0, timer = null, tapTimes = [];
+
+  var bpmNum = document.getElementById("bpmNum");
+  var bpmSlider = document.getElementById("bpmSlider");
+  var bpmInput = document.getElementById("bpmInput");
+  var marking = document.getElementById("marking");
+  var beatsEl = document.getElementById("beats");
+  var sigRow = document.getElementById("sigRow");
+  var startBtn = document.getElementById("startBtn");
+  var volSlider = document.getElementById("volSlider");
+
+  var TEMPOS = [
+    { name: "Grave", bpm: 40 },
+    { name: "Largo", bpm: 50 },
+    { name: "Larghetto", bpm: 63 },
+    { name: "Adagio", bpm: 72 },
+    { name: "Andante", bpm: 92 },
+    { name: "Moderato", bpm: 114 },
+    { name: "Allegro", bpm: 140 },
+    { name: "Vivace", bpm: 168 },
+    { name: "Presto", bpm: 184 },
+    { name: "Prestissimo", bpm: 208 }
+  ];
+
+  function markingFor(b) {
+    var label = "Prestissimo";
+    for (var i = 0; i < TEMPOS.length; i++) {
+      if (b <= TEMPOS[i].bpm + 10) { label = TEMPOS[i].name; break; }
+      label = TEMPOS[i].name;
+    }
+    return label;
+  }
+
+  function closestTempoName(b) {
+    var best = TEMPOS[0], bestDiff = Infinity;
+    TEMPOS.forEach(function (t) {
+      var d = Math.abs(t.bpm - b);
+      if (d < bestDiff) { bestDiff = d; best = t; }
+    });
+    return best.name;
+  }
+
+  function buildTempoPanel() {
+    var panel = document.getElementById("tempoPanel");
+    panel.innerHTML = "";
+    TEMPOS.forEach(function (t) {
+      var item = document.createElement("button");
+      item.className = "tempoItem" + (t.name === closestTempoName(bpm) ? " current" : "");
+      item.innerHTML = "<span>" + t.name + "</span><span class='bpmTag'>" + t.bpm + " BPM</span>";
+      item.addEventListener("click", function () {
+        setBpm(t.bpm);
+        panel.classList.remove("open");
+        buildTempoPanel();
+      });
+      panel.appendChild(item);
+    });
+  }
+
+  function clampBpm(v) { return Math.min(300, Math.max(20, Math.round(v))); }
+
+  function setBpm(v, fromSlider) {
+    bpm = clampBpm(v);
+    bpmNum.textContent = bpm;
+    bpmInput.value = bpm;
+    if (!fromSlider) bpmSlider.value = bpm;
+    marking.textContent = markingFor(bpm);
+  }
+
+  function buildBeats() {
+    beatsEl.innerHTML = "";
+    for (var i = 0; i < BEATS[sigIndex]; i++) {
+      var d = document.createElement("div");
+      d.className = "beat" + (i === 0 ? " down" : "");
+      beatsEl.appendChild(d);
+    }
+  }
+
+  function buildSignatures() {
+    sigRow.innerHTML = "";
+    SIGNATURES.forEach(function (s, i) {
+      var b = document.createElement("button");
+      b.textContent = s;
+      if (i === sigIndex) b.className = "active";
+      b.addEventListener("click", function () {
+        sigIndex = i;
+        buildSignatures();
+        buildBeats();
+        clearActive();
+      });
+      sigRow.appendChild(b);
+    });
+  }
+
+  function clearActive() {
+    var dots = beatsEl.children;
+    for (var i = 0; i < dots.length; i++) dots[i].classList.remove("active");
+  }
+
+  function getCtx() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function click(time, isDownbeat) {
+    var ctx = getCtx();
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = isDownbeat ? 1400 : 1000;
+    var peak = isDownbeat ? volume : volume * 0.55;
+    gain.gain.setValueAtTime(peak, time);
+    gain.gain.exponentialRampToValueAtTime(0.001, time + 0.08);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(time); osc.stop(time + 0.1);
+  }
+
+  function scheduler() {
+    var ctx = audioCtx;
+    var spb = 60.0 / bpm;
+    while (nextNoteTime < ctx.currentTime + 0.15) {
+      (function (t, beat) {
+        click(t, beat === 0);
+        setTimeout(function () {
+          clearActive();
+          if (beatsEl.children[beat]) beatsEl.children[beat].classList.add("active");
+        }, Math.max(0, (t - audioCtx.currentTime) * 1000));
+      })(nextNoteTime, beatInBar);
+      nextNoteTime += spb;
+      beatInBar = (beatInBar + 1) % BEATS[sigIndex];
+    }
+  }
+
+  function start() {
+    running = true;
+    startBtn.textContent = "■ Stop";
+    startBtn.className = "stop";
+    var ctx = getCtx();
+    nextNoteTime = ctx.currentTime + 0.1;
+    beatInBar = 0;
+    timer = setInterval(scheduler, 25);
+  }
+
+  function stop() {
+    running = false;
+    startBtn.textContent = "▶ Start";
+    startBtn.className = "";
+    clearInterval(timer);
+    clearActive();
+  }
+
+  bpmSlider.addEventListener("input", function () { setBpm(parseInt(bpmSlider.value, 10), true); });
+  bpmInput.addEventListener("change", function () {
+    var v = parseInt(bpmInput.value, 10);
+    if (!isNaN(v)) setBpm(v);
+  });
+  document.querySelectorAll(".bpmControls button[data-delta]").forEach(function (btn) {
+    btn.addEventListener("click", function () { setBpm(bpm + parseInt(btn.dataset.delta, 10)); });
+  });
+  document.getElementById("tapBtn").addEventListener("click", function () {
+    var now = performance.now();
+    tapTimes = tapTimes.filter(function (t) { return now - t < 3000; });
+    tapTimes.push(now);
+    if (tapTimes.length >= 2) {
+      var total = 0;
+      for (var i = 1; i < tapTimes.length; i++) total += tapTimes[i] - tapTimes[i - 1];
+      setBpm(60000 / (total / (tapTimes.length - 1)));
+    }
+  });
+  volSlider.addEventListener("input", function () { volume = volSlider.value / 100; });
+  startBtn.addEventListener("click", function () { running ? stop() : start(); });
+  marking.addEventListener("click", function () {
+    buildTempoPanel();
+    document.getElementById("tempoPanel").classList.toggle("open");
+  });
+
+  setBpm(90);
+  buildSignatures();
+  buildBeats();
+})();
+</script>
+</body>
+</html>
