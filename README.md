@@ -1,9 +1,11 @@
-# Gower Tides
+# Ian's apps
 
-Astronomical tide calculator for the Swansea Bay coast (Gower peninsula and Swansea Bay).
+A small collection of self-contained web tools, served by GitHub Pages at https://ianwoot.github.io/.
 
-A single self-contained HTML page: no libraries, no network calls, works offline.
+| App | Path | Description |
+|---|---|---|
+| Gower Tides | [/tides/](https://ianwoot.github.io/tides/) | Astronomical tide calculator for the Gower peninsula and Swansea Bay |
 
-The tide model is a 24-constituent harmonic synthesis calibrated against published Three Cliffs Bay high/low water tables (Nov 2026 - Feb 2027), with level, range and timing offsets for neighbouring locations. Event times agree with published tables to about 6 minutes RMS and heights to a few centimetres in winter, weaker in mid-summer. Astronomical predictions only: no wind or pressure surge, not for navigation.
+Each app is a single HTML file in its own folder, with no libraries and no network calls, so it works offline once loaded. The root `index.html` is a simple hub page linking to every app.
 
-This site is served by GitHub Pages at https://ianwoot.github.io/.
+To add an app: create a folder, put its `index.html` inside, and add a card to the hub page.
