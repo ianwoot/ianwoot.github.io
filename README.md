@@ -6,7 +6,6 @@ A small collection of self-contained web tools, served by GitHub Pages at https:
 |---|---|---|
 | Gower Tides | [/tides/](https://ianwoot.github.io/tides/) | Astronomical tide calculator for the Gower peninsula and Swansea Bay |
 | Piano Metronome | [/metronome/](https://ianwoot.github.io/metronome/) | Metronome with time signatures, tap tempo and Italian tempo presets |
-| Clear-Skies Strip | [/clear-skies/](https://ianwoot.github.io/clear-skies/) | Five-night astrophotography cloud forecast strip (static snapshot of the 6 Dec 2026 run) |
 
 Each app is a single HTML file in its own folder, with no libraries and no network calls, so it works offline once loaded. The root `index.html` is a simple hub page linking to every app.
 
