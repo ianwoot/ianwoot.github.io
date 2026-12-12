@@ -1,0 +1,425 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0c1222">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Clear skies">
+<title>Clear skies – Bishopston, Swansea</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c1222'/%3E%3Cpath d='M9 14h9a4 4 0 1 0-1.2-7.8A5.5 5.5 0 0 0 6.3 8.5 3.5 3.5 0 0 0 9 14z' fill='%23b9c9e2'/%3E%3Ccircle cx='24' cy='22' r='4.5' fill='none' stroke='%23e6d9a8' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  :root { --bg: #0c1222; --panel: #121a2d; --panel-edge: #1e2a44; --ink: #e6ebf5; --muted: #8b98ad; --faint: #5b6880; --labelw: 64px; }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  .wrap { max-width: 46rem; margin: 0 auto; padding: 1.5rem 0.9rem 2.5rem; }
+  h1 { font-size: 1.35rem; font-weight: 650; letter-spacing: -0.01em; margin: 0; }
+  .sub { margin: 0.3rem 0 0; font-size: 0.85rem; color: var(--muted); }
+  .updated { margin: 0.35rem 0 0; font-size: 0.75rem; color: var(--faint); font-variant-numeric: tabular-nums; }
+  section, .panel { background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 0.9rem; }
+  #tonight { margin-top: 1.1rem; padding: 0.95rem 1rem; }
+  #tonight .date { font-size: 0.8rem; color: var(--muted); letter-spacing: 0.02em; text-transform: uppercase; }
+  #tonight .line1 { display: flex; align-items: center; gap: 0.6rem; margin-top: 0.25rem; }
+  #tonight .lines { margin-top: 0.5rem; font-size: 0.85rem; line-height: 1.55; color: #c3cdde; }
+  #tonight .lines b { color: var(--ink); font-weight: 600; }
+  #rail { margin-top: 0.8rem; padding: 0.8rem 0.9rem; }
+  .nights { display: flex; gap: 0.5rem; }
+  .night { flex: 1 1 0; min-width: 0; padding: 0.5rem 0.55rem; border-radius: 0.6rem; background: #0e1526; border: 1px solid #1b2740; }
+  .night.now { border-color: #31446b; }
+  .night .nd { font-size: 0.72rem; color: var(--muted); white-space: nowrap; }
+  .night .nw { margin-top: 0.3rem; font-size: 0.72rem; line-height: 1.4; color: #aab6ca; min-height: 2em; font-variant-numeric: tabular-nums; }
+  .chip { display: inline-block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; border-radius: 999px; padding: 0.18rem 0.55rem; white-space: nowrap; }
+  .chip.GO { color: #8ce2ae; background: #11331f; border: 1px solid #2f7a4d; }
+  .chip.MARGINAL { color: #ffd479; background: #33260d; border: 1px solid #9a7420; }
+  .chip.NO-GO { color: #9aa7bd; background: #151d2e; border: 1px solid #37455f; }
+  .toolbar { display: flex; align-items: center; gap: 0.4rem; margin: 1.1rem 0 0.5rem; flex-wrap: wrap; }
+  .toolbar .hint { font-size: 0.72rem; color: var(--faint); margin-left: auto; }
+  .zbtn { font: inherit; font-size: 0.75rem; color: var(--muted); background: var(--panel); border: 1px solid var(--panel-edge); border-radius: 0.5rem; padding: 0.3rem 0.6rem; cursor: pointer; }
+  .zbtn[aria-pressed="true"] { color: var(--ink); background: #1d2a45; border-color: #35496e; }
+  .zbtn:focus-visible { outline: 2px solid #4d7ea8; outline-offset: 1px; }
+  #scroller { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: #2a3a5c transparent; touch-action: pan-x; cursor: grab; }
+  #scroller.dragging { cursor: grabbing; }
+  #strip { display: block; position: relative; width: max-content; min-width: 100%; }
+  .row { display: flex; align-items: stretch; }
+  .rlabel { flex: 0 0 var(--labelw); position: sticky; left: 0; z-index: 3; display: flex; align-items: center; font-size: 0.68rem; color: var(--muted); background: var(--panel); border-right: 1px solid var(--panel-edge); padding-left: 0.5rem; }
+  .cells { display: grid; grid-auto-flow: column; grid-auto-columns: var(--cw); gap: 1px; background: #0a101d; }
+  .cells.block { display: block; position: relative; }
+  .cells .c { width: var(--cw); height: 100%; }
+  .cells.clickable .c { cursor: pointer; }
+  .c.nodata { background: #101a2c; background-image: repeating-linear-gradient(45deg, #1c2740 0 2px, #101a2c 2px 5px); }
+  .row + .row { margin-top: 1px; }
+  .strip-note { font-size: 0.7rem; color: var(--faint); margin: 0.45rem 0 0 0.2rem; }
+  #overlay { position: absolute; top: 0; left: var(--labelw); z-index: 2; pointer-events: none; }
+  #overlay .nline { position: absolute; top: 0; bottom: 0; width: 1px; background: #3d4f75; opacity: 0.55; }
+  #overlay .mline { position: absolute; top: 0; bottom: 0; width: 1px; background: #26324d; opacity: 0.5; }
+  #overlay .nowline { position: absolute; top: 0; bottom: 0; width: 2px; background: #f2e6c4; opacity: 0.9; }
+  .nchip { position: absolute; top: 2px; bottom: 2px; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .nchip .chip { font-size: 0.62rem; padding: 0.08rem 0.4rem; }
+  #detail { margin-top: 0.7rem; padding: 0.7rem 0.9rem; font-size: 0.82rem; line-height: 1.6; color: #c3cdde; font-variant-numeric: tabular-nums; }
+  #detail .hint { color: var(--faint); }
+  #detail b { color: var(--ink); font-weight: 600; }
+  #legend { margin-top: 0.7rem; padding: 0.75rem 0.9rem; font-size: 0.72rem; color: var(--muted); line-height: 1.6; }
+  footer { margin-top: 1rem; font-size: 0.72rem; color: var(--faint); line-height: 1.6; }
+  @media (prefers-reduced-motion: no-preference) { .zbtn { transition: background 120ms ease, color 120ms ease; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Clear skies</h1>
+    <p class="sub">Bishopston, Swansea · Bortle 3–4 · five-night astrophotography outlook</p>
+    <p class="updated">Updated <span id="gen"></span> · data frozen at publish time</p>
+  </header>
+
+  <section id="tonight" aria-label="Tonight's verdict"></section>
+  <section id="rail" aria-label="Five-night outlook"><div class="nights" id="nightsrail"></div></section>
+
+  <div class="toolbar" role="group" aria-label="Strip zoom">
+    <button class="zbtn" data-cw="28" aria-pressed="true">Tonight</button>
+    <button class="zbtn" data-cw="17" aria-pressed="false">2 nights</button>
+    <button class="zbtn" data-cw="10" aria-pressed="false">All 5</button>
+    <span class="hint">drag to scroll · tap an hour for detail</span>
+  </div>
+
+  <section class="panel" style="padding:0.55rem 0 0.5rem; overflow:hidden;">
+    <div id="scroller"><div id="strip"></div></div>
+  </section>
+  <p class="strip-note">Nights run 18:00–06:00. Hatched cells = no data. Dark blue = clear.</p>
+
+  <section id="detail" aria-live="polite"><span class="hint">Tap any hour cell for its full numbers.</span></section>
+
+  <section id="legend" aria-label="Legend"></section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script>
+"use strict";
+var D = {"CLOUD":[100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,45.3,7.8,10.2,34.4,32,32,32.8,35.2,94.5,99.2,100,99.2,99.2,100,100,100,100,99.2,96.9,97.7,99.2,100,100,99.2,100,99.2,99.2,98.4,97.7,100,100,100,99.2,96.1,100,100,100,97,87,100,80,98,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,98,87,100,100,100,100,100,100,100,100,100,100,100,100,100,97.7,99,91,91,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],"LOW":[30,49,44,57,89,80,100,100,100,100,100,100,93,100,96,100,91,100,97,86,83,78,100,84,84,92,79,52,59,40,43,26,9,15,0,31,67,38,43,58,55,41,22,45,30,37,52,52,31,46,50,31,48,50,37,43,26,49,76,68,56,59,62,80,88,85,79,82,87,90,90,95,98,99,100,100,100,100,96,92,88,93,96,100,99,98,97,98,99,100,100,100,99,99,100,100,99,99,98,93,88,82,67,65,64,63,76,77,77,74,71,76,79,83,81,81,76,81,89,100,90],"TEMP":[8.3,8.4,8.4,8.7,8.8,8.8,9,9.1,9.2,9.2,9.2,9.3,9.3,9.5,9.6,10.1,11.1,12.2,12,12.1,12,12,11.9,11.6,11.9,11.9,11.7,11.3,9.9,8.6,8,7.6,7.4,7.2,7,7.1,7.3,7.4,7.8,8.1,9,9.6,10.1,10.3,10.4,10.5,9.8,9.6,10.2,10.3,10.6,10.4,10.7,10.8,10.7,10.7,11,11.2,11,11.1,11,11,11,11,11,11,12.2,12,12,11,11,11,12.1,11,11,11,12,11,12.3,12,12,12,12,11,12.4,12,12,11,11,11,12.1,11,11,11,11,11,12.5,11,11,10,10,10,11.8,10,10,10,10,10,10,11,11,11,11,11,11,12,12,11,11,10,11],"DEW":[6.5,6.6,6.4,6.2,6.4,6.7,7.1,7.6,8.0,8.2,8.3,8.4,8.4,8.5,8.7,9.3,10.3,11.2,11.3,11.6,11.5,11.5,11.2,11.1,11.2,11.4,11.2,10.5,9.0,7.4,6.8,6.4,6.0,5.7,4.9,4.6,4.8,4.9,5.2,5.6,5.9,6.0,5.7,5.2,5.3,5.3,5.4,6.3,7.8,7.7,7.2,7.1,7.4,7.6,7.9,8.3,8.5,8.9,8.8,9.2,9.5,9.4,9.9,10.2,10.2,10.1,9.9,10.7,10.9,9.9,10.1,10.1,9.9,10.1,10.1,10.4,11.4,10.4,10.8,11.4,11.4,11.4,11.4,10.1,11.4,9.9,9.4,8.2,8.0,9.3,10.8,9.1,9.3,8.9,9.3,9.7,10.2,10.1,9.9,8.8,8.8,8.6,10.0,8.4,8.4,8.3,8.4,8.6,8.8,11,11,9.7,11,10,9.1,10,10,8.6,9,8,8.7],"WSPD":[3.6,2.9,5.4,7.6,10.1,10.8,12.2,12.2,11.9,14.0,14.8,14.4,15.1,16.2,16.9,11.5,17.6,18.4,23.4,27.4,25.9,30.2,31.3,31.7,34.2,37.4,32.8,24.5,25.9,30.6,31.3,27.0,28.4,28.1,26.6,31.0,24.8,23.4,22.0,20.9,19.1,18.7,24.8,28.1,27.4,25.6,20.9,22.0,22.7,21.6,20.9,19.8,21.2,22.0,23.8,27.0,28.4,28.8,29.5,31.0,32.0,21,21,21,21,21,24.1,21,17,17,17,17,24.1,17,17,21,17,17,25.6,17,17,17,17,17,25.2,21,21,21,25,21,30.2,14,14,14,14,14,33.1,14,17,17,17,21,32.0,17,17,17,17,21,21,17.7,17.7,21,20.9,22.5,32,24.1,25.7,25,22.5,22.5,25],"WDIR":[296.3,163.2,143,141.7,147.8,150.9,156,147.8,133.2,134.3,139.1,137,123.5,134.2,147.6,155.3,220.7,254.8,233,243.3,248.7,244.9,242.7,249.5,249.9,260.6,276.1,296.2,300.8,298.3,299.5,292.6,292.8,294,293.4,299.5,297.9,292.4,292.8,289.6,280.7,271.9,276.8,277.1,278.9,282.4,284.4,272.1,269.6,266.2,261.6,257.3,238.8,238.8,231.8,229.9,233.3,231.7,229.8,227.8,229.2,225,225,null,null,null,237,null,null,null,null,null,223.9,null,null,null,null,null,219.2,null,null,null,null,null,210.9,null,null,null,null,null,207.6,null,null,null,null,null,203,null,null,null,null,null,197.5,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"PRECIP":[0,0,0,0,0,0,0,0,0.2,0,0,0,0,0,0,0,0,0.2,0.2,0,0,0,0.7,1.7,0.7,1.7,0.2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0.033,0,0,0,0,0,0.0,0,0,0,0,0,0.033,0,0,0,0.1,0.1,0.017,0,0.1,0,0,0,0.117,0.1,0,0,0,0,0.017,0,0,0,0,0,0.017,0,0,0,0,0,0.717,0,0,0,0,0,0,0.0,0.0,0.3,0.0,0.0,0.3,0.6,0.5,0.1,0.4,0.0,0.7],"PPROB":[12,9,7,9,17,28,43,56,65,70,63,46,36,27,17,25,35,44,62,62,36,9,9,38,72,84,73,41,15,19,23,15,6,3,1,1,1,4,9,12,9,6,6,9,9,11,12,12,12,9,9,15,28,40,44,43,38,31,20,12,6,6,9,9,7,6,12,20,25,17,4,0,0,52,26,0,28,56,85,86,88,89,90,90,91,89,87,86,82,78,74,49,24,0,20,40,61,61,62,62,68,75,81,80,75,93,70,70,94,28,25,81,33,50,50,95,95,31,82,59,40],"T7CLOUD":[97,87.5,87.5,97,97,97,97,97,97,97,75,75,87.5,97,97,97,97,97,97,97,97,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"T7SEE":[7,7,7,7,7,7,8,8,8,8,7,7,7,7,7,8,8,8,8,8,8,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"T7TRANSP":[3,3,4,5,8,8,8,8,7,8,6,5,5,4,3,4,4,5,7,8,7,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null,null],"SUN":{"0":{"rise":8.19,"set":16.1,"cR":7.52,"cS":16.76,"nR":6.8,"nS":17.48,"aR":6.12,"aS":18.16},"1":{"rise":8.2,"set":16.1,"cR":7.53,"cS":16.76,"nR":6.82,"nS":17.48,"aR":6.14,"aS":18.16},"2":{"rise":8.22,"set":16.09,"cR":7.55,"cS":16.76,"nR":6.83,"nS":17.48,"aR":6.15,"aS":18.16},"3":{"rise":8.23,"set":16.09,"cR":7.56,"cS":16.76,"nR":6.84,"nS":17.48,"aR":6.16,"aS":18.16},"4":{"rise":8.24,"set":16.1,"cR":7.57,"cS":16.77,"nR":6.85,"nS":17.49,"aR":6.17,"aS":18.17},"5":{"rise":8.26,"set":16.1,"cR":7.59,"cS":16.77,"nR":6.87,"nS":17.49,"aR":6.18,"aS":18.17}},"MOON_EVENTS":[["rise",10.56],["set",17.94],["rise",35.0],["set",43.120000000000005],["rise",59.33],["set",68.33],["rise",83.58],["set",93.53],["rise",107.8],["set",118.73],["rise",131.99],["set",143.95],["rise",156.18]],"MOON_ILLUM":[7.4,12.8,19.4,27.0,35.5,44.8],"VERDICTS":[{"d":"Fri 11","v":"NO-GO","note":""},{"d":"Sat 12","v":"MARGINAL","note":""},{"d":"Sun 13","v":"NO-GO","note":"beyond-48 h outlook"},{"d":"Mon 14","v":"NO-GO","note":"outlook, low confidence"},{"d":"Tue 15","v":"NO-GO","note":"planning hint only"}],"META":{"runDate":"2026-12-11","sources":"met.no + Metcheck + 7Timer + Clear Outside (least-favoured)","notes":"all sources retrieved","moonUpAtStart":false}};
+var NIGHTS = [{"date":"2026-12-11","weekday":"Fri","verdict":"NO-GO","confidence":null,"caveat":null,"window":null,"rain":{"onset":"01:00","hours":4,"maxMm":0.2},"dew":{"minSpread":0.9,"risk":true},"moon":{"illumPct":7.4,"events":[]}},{"date":"2026-12-12","weekday":"Sat","verdict":"MARGINAL","confidence":"LOW","caveat":null,"window":{"start":"23:00","end":"00:00","len":1,"confidence":"LOW"},"rain":{"onset":"18:00","hours":3,"maxMm":1.7},"dew":{"minSpread":0.5,"risk":true},"moon":{"illumPct":12.8,"events":[{"kind":"set","time":"19:07"}]}},{"date":"2026-12-13","weekday":"Sun","verdict":"NO-GO","confidence":null,"caveat":"beyond-48 h outlook","window":null,"rain":null,"dew":{"minSpread":1.5,"risk":true},"moon":{"illumPct":19.4,"events":[{"kind":"set","time":"20:20"}]}},{"date":"2026-12-14","weekday":"Mon","verdict":"NO-GO","confidence":null,"caveat":"outlook, low confidence","window":null,"rain":{"onset":"19:00","hours":10,"maxMm":0.1},"dew":{"minSpread":0.6,"risk":true},"moon":{"illumPct":27.0,"events":[{"kind":"set","time":"21:32"}]}},{"date":"2026-12-15","weekday":"Tue","verdict":"NO-GO","confidence":null,"caveat":"planning hint only","window":null,"rain":{"onset":"18:00","hours":13,"maxMm":0.7},"dew":{"minSpread":0.9,"risk":true},"moon":{"illumPct":35.5,"events":[{"kind":"set","time":"22:44"}]}}];
+var N = 121, STEP = 1, LABEL_W = 64;
+var runDate = new Date(D.META.runDate + "T00:00:00");
+function el(id) { return document.getElementById(id); }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+
+function cloudColor(c) {
+  var t = Math.max(0, Math.min(100, c)) / 100;
+  return "hsl(214 " + Math.round(62 - 34 * t) + "% " + Math.round(17 + 48 * t) + "%)";
+}
+function windColor(s) {
+  var t = Math.max(0, Math.min(60, s)) / 60;
+  return "hsl(203 " + Math.round(35 - 18 * t) + "% " + Math.round(19 + 44 * t) + "%)";
+}
+function spreadColor(v) {
+  if (v >= 5) return "#123a5c";
+  if (v >= 3) return "#1d5a50";
+  if (v >= 1.5) return "#7a5a1f";
+  return "#7f2b2b";
+}
+function t7Color(v) { // raw 7Timer: 1 = best, 8 = worst
+  var t = (Math.max(1, Math.min(8, v)) - 1) / 7;
+  return "hsl(214 " + Math.round(58 - 30 * t) + "% " + Math.round(16 + 46 * t) + "%)";
+}
+function darkLevel(h) { // h = absolute local hour from run-day midnight
+  var day = Math.floor(h / 24), hh = h % 24;
+  var s = D.SUN[String(day)];
+  if (!s) return 1;
+  var rise = (s.rise == null ? -99 : s.rise), set = (s.set == null ? -99 : s.set);
+  var cR = (s.cR == null ? -99 : s.cR), nR = (s.nR == null ? -99 : s.nR);
+  var aR = (s.aR == null ? -99 : s.aR), cS = (s.cS == null ? -99 : s.cS);
+  var nS = (s.nS == null ? -99 : s.nS), aS = (s.aS == null ? -99 : s.aS);
+  if (hh < aR) return 0;
+  if (hh < rise) { if (hh < nR) return 2; if (hh < cR) return 3; return 1; }
+  if (hh < set) return 4;
+  if (hh < cS) return 3;
+  if (hh < nS) return 2;
+  if (hh < aS) return 1;
+  return 0;
+}
+var DARK_COLORS = ["#0d1526", "#141d31", "#1a2540", "#223049", "#33415c"];
+var DARK_NAMES = ["astro dark", "astro twilight", "nautical twilight", "civil twilight", "daylight"];
+function moonUpAt(h) { // h = absolute local hour from run-day midnight
+  var up = !!D.META.moonUpAtStart;
+  for (var i = 0; i < D.MOON_EVENTS.length; i++) {
+    var e = D.MOON_EVENTS[i];
+    if (e[1] <= h) up = (e[0] === "rise");
+  }
+  return up;
+}
+function compassOf(deg) {
+  if (deg == null) return "";
+  var pts = ["N","NNE","NE","ENE","E","ESE","SE","SSE","S","SSW","SW","WSW","W","WNW","NW","NNW"];
+  return pts[Math.round(deg / 22.5) % 16];
+}
+function monthName(m) { return ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m]; }
+function dayOf(idx) { return new Date(runDate.getTime() + (18 + idx) * 3600000); }
+function fmtDate(d) { return ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"][d.getDay()] + " " + d.getDate() + " " + monthName(d.getMonth()); }
+
+// ---------- header, tonight, rail ----------
+(function() {
+  el("gen").textContent = "Sat 12 Dec 2026, 08:34";
+  var v0 = D.VERDICTS[0], n0 = NIGHTS && NIGHTS[0];
+  var t = "<p class=\"date\">Tonight · " + v0.d + " " + monthName(runDate.getMonth()) + "</p>" +
+          "<div class=\"line1\"><span class=\"chip " + v0.v + "\">" + v0.v + "</span>" +
+          (n0 && n0.confidence ? "<span style=\"font-size:0.8rem;color:var(--muted)\">" + n0.confidence.toLowerCase() + " confidence</span>" : "") +
+          "</div><div class=\"lines\">";
+  if (n0) {
+    if (n0.window) t += "Window <b>" + n0.window.start + "–" + n0.window.end + "</b>, " + n0.window.len + " h, " + n0.window.confidence.toLowerCase() + " confidence. ";
+    if (n0.rain) t += "Rain from <b>" + n0.rain.onset + "</b> (up to " + n0.rain.maxMm + " mm). ";
+    if (n0.dew && n0.dew.minSpread != null) t += "Min dew spread <b>" + n0.dew.minSpread + "°C</b>" + (n0.dew.risk ? " – dew heater advised." : ". ");
+    if (n0.moon) t += "Moon <b>" + n0.moon.illumPct + "%</b>" + (n0.moon.events && n0.moon.events.length ? ", " + n0.moon.events.map(function(e) { return (e.kind === "set" ? "sets" : "rises") + " " + e.time; }).join(", ") : "") + ".";
+  } else {
+    t += "Verdict from the merged model run; open the strip below for the hourly detail.";
+  }
+  t += "</div>";
+  el("tonight").innerHTML = t;
+
+  var rail = "";
+  for (var i = 0; i < 5; i++) {
+    var v = D.VERDICTS[i], n = NIGHTS && NIGHTS[i];
+    var wtxt;
+    if (n && n.window) wtxt = n.window.start + "–" + n.window.end + " · " + n.window.len + " h";
+    else if (v.note) wtxt = v.note;
+    else if (n && n.rain) wtxt = "rain from " + n.rain.onset;
+    else wtxt = "no clear window";
+    rail += "<div class=\"night" + (i === 0 ? " now" : "") + "\"><div class=\"nd\">" + v.d + "</div>" +
+            "<span class=\"chip " + v.v + "\">" + v.v + "</span>" +
+            "<div class=\"nw\">" + wtxt + "</div></div>";
+  }
+  el("nightsrail").innerHTML = rail;
+})();
+
+// ---------- strip ----------
+var cw = 28;
+function px(idx) { return idx * (cw + STEP); }
+function buildStrip() {
+  var strip = el("strip");
+  strip.innerHTML = "";
+  var rows = [
+    { label: "hour",   h: 20,  build: buildRuler },
+    { label: "dark",   h: 8,   build: buildDark },
+    { label: "cloud",  h: 30,  build: buildCloud },
+    { label: "low",    h: 12,  build: buildLow },
+    { label: "rain",   h: 20,  build: buildRain },
+    { label: "wind",   h: 18,  build: buildWind },
+    { label: "dew Δ",  h: 12,  build: buildDew },
+    { label: "seeing", h: 14,  build: buildT7(D.T7SEE) },
+    { label: "transp", h: 14,  build: buildT7(D.T7TRANSP) },
+    { label: "moon",   h: 16,  build: buildMoon }
+  ];
+  var totalH = 0;
+  // verdict chips row (inside the scroller so it scrolls in sync)
+  totalH += appendChipsRow(strip);
+  for (var r = 0; r < rows.length; r++) {
+    var row = document.createElement("div"); row.className = "row";
+    var lab = document.createElement("div"); lab.className = "rlabel"; lab.textContent = rows[r].label;
+    row.appendChild(lab);
+    var cells = document.createElement("div"); cells.className = "cells clickable";
+    cells.style.setProperty("--cw", cw + "px");
+    cells.style.height = rows[r].h + "px";
+    rows[r].build(cells);
+    row.appendChild(cells);
+    strip.appendChild(row);
+    totalH += rows[r].h + 1;
+  }
+  var ov = document.createElement("div"); ov.id = "overlay";
+  ov.style.width = px(N) + "px"; ov.style.height = totalH + "px";
+  for (var d = 0; d < 5; d++) {
+    var ln = document.createElement("div"); ln.className = "nline";
+    ln.style.left = px(d * 24) + "px"; ov.appendChild(ln);
+  }
+  for (var m = 0; m < 5; m++) {
+    var ml = document.createElement("div"); ml.className = "mline";
+    ml.style.left = px(6 + 24 * m) + "px"; ov.appendChild(ml);
+  }
+  var nowH = (Date.now() - (runDate.getTime() + 18 * 3600000)) / 3600000;
+  if (nowH >= 0 && nowH < N) {
+    var nl = document.createElement("div"); nl.className = "nowline";
+    nl.style.left = px(nowH) + "px"; ov.appendChild(nl);
+  }
+  strip.appendChild(ov);
+}
+function appendChipsRow(strip) {
+  var row = document.createElement("div"); row.className = "row";
+  var lab = document.createElement("div"); lab.className = "rlabel";
+  lab.style.height = "1.7rem"; lab.textContent = "verdict";
+  row.appendChild(lab);
+  var chips = document.createElement("div"); chips.className = "cells block";
+  chips.style.height = "1.7rem"; chips.style.width = px(N) + "px";
+  for (var k = 0; k < 5; k++) {
+    var v = D.VERDICTS[k];
+    var chip = document.createElement("div"); chip.className = "nchip";
+    chip.style.left = (px(k * 24) + 2) + "px";
+    chip.style.width = (px(13) - 5) + "px";
+    chip.innerHTML = "<span class=\"chip " + v.v + "\">" + v.v + "</span>";
+    chips.appendChild(chip);
+  }
+  row.appendChild(chips);
+  strip.appendChild(row);
+  return 28;
+}
+function cell(cells, h, bg, title) {
+  var c = document.createElement("div");
+  c.className = "c" + (bg == null ? " nodata" : "");
+  c.dataset.h = h;
+  if (bg != null) c.style.background = bg;
+  if (title) c.setAttribute("title", title);
+  cells.appendChild(c);
+  return c;
+}
+function buildRuler(cells) {
+  for (var h = 0; h < N; h++) {
+    var d = dayOf(h), hh = (18 + h) % 24;
+    var c = cell(cells, h, "#0e1526");
+    c.style.fontSize = "0.6rem"; c.style.color = "#71809a";
+    c.style.display = "flex"; c.style.alignItems = "center"; c.style.overflow = "hidden";
+    if (hh === 0) { c.textContent = d.getDate() + " " + monthName(d.getMonth()); c.style.color = "#aab6ca"; }
+    else if (hh % 3 === 0) c.textContent = pad(hh);
+  }
+}
+function buildDark(cells) {
+  for (var h = 0; h < N; h++) cell(cells, h, DARK_COLORS[darkLevel(18 + h)]);
+}
+function buildCloud(cells) {
+  for (var h = 0; h < N; h++) {
+    var v = D.CLOUD[h];
+    cell(cells, h, v == null ? null : cloudColor(v), v == null ? null : "cloud " + Math.round(v) + "%");
+  }
+}
+function buildLow(cells) {
+  for (var h = 0; h < N; h++) {
+    var v = D.LOW[h];
+    cell(cells, h, v == null ? null : cloudColor(v), v == null ? null : "low cloud " + Math.round(v) + "%");
+  }
+}
+function buildRain(cells) {
+  for (var h = 0; h < N; h++) {
+    var mm = D.PRECIP[h], p = D.PPROB[h];
+    var c = cell(cells, h, (p == null ? "#0e1526" : "hsl(210 40% " + Math.round(14 + p / 100 * 26) + "%)"));
+    c.style.position = "relative";
+    if (mm != null && mm > 0.02) {
+      var bar = document.createElement("div");
+      bar.style.position = "absolute"; bar.style.left = "15%"; bar.style.right = "15%";
+      bar.style.bottom = "0"; bar.style.height = Math.min(1, mm / 2) * 100 + "%";
+      bar.style.background = "#58a6c4"; bar.style.borderRadius = "1px";
+      c.appendChild(bar);
+    }
+  }
+}
+function buildWind(cells) {
+  for (var h = 0; h < N; h++) {
+    var v = D.WSPD[h];
+    var c = cell(cells, h, v == null ? null : windColor(v), v == null ? null : v + " km/h " + compassOf(D.WDIR[h]));
+    if (v != null && cw >= 17 && Math.round(v) > 0) {
+      c.textContent = Math.round(v);
+      c.style.fontSize = "0.58rem"; c.style.color = "rgba(230,235,245,0.75)";
+      c.style.display = "flex"; c.style.alignItems = "center"; c.style.justifyContent = "center";
+    }
+  }
+}
+function buildDew(cells) {
+  for (var h = 0; h < N; h++) {
+    var t = D.TEMP[h], d = D.DEW[h];
+    var v = (t != null && d != null) ? Math.round((t - d) * 10) / 10 : null;
+    cell(cells, h, v == null ? null : spreadColor(v), v == null ? null : "dew spread " + v + "°C");
+  }
+}
+function buildT7(arr) {
+  return function(cells) {
+    for (var s = 0; s < 41; s++) {
+      var v = arr[s];
+      var c = document.createElement("div");
+      c.className = "c" + (v == null ? " nodata" : "");
+      c.style.width = (3 * cw + 2 * (STEP - 1) + 2) + "px";
+      c.style.gridColumn = "span 3";
+      if (v != null) c.style.background = t7Color(v);
+      c.dataset.h = s * 3;
+      if (v != null) c.setAttribute("title", "value " + v + " (1 = best)");
+      cells.appendChild(c);
+    }
+  };
+}
+function buildMoon(cells) {
+  for (var h = 0; h < N; h++) {
+    var up = moonUpAt(18 + h);
+    var day = Math.min(Math.floor((18 + h) / 24), 5);
+    var ill = D.MOON_ILLUM[day] || 0;
+    cell(cells, h, up ? "hsla(250, 38%, 70%, " + (0.14 + ill / 100 * 0.4).toFixed(2) + ")" : "#0e1526",
+         (up ? "moon up (" : "moon down (") + Math.round(ill) + "%)");
+  }
+}
+buildStrip();
+
+// ---------- zoom ----------
+var scroller = el("scroller");
+document.querySelectorAll(".zbtn").forEach(function(b) {
+  b.addEventListener("click", function() {
+    document.querySelectorAll(".zbtn").forEach(function(x) { x.setAttribute("aria-pressed", x === b ? "true" : "false"); });
+    var frac = (scroller.scrollLeft) / Math.max(1, scroller.scrollWidth);
+    cw = parseInt(b.dataset.cw, 10);
+    buildStrip();
+    scroller.scrollLeft = frac * scroller.scrollWidth;
+  });
+});
+
+// ---------- drag to scroll + tap detail ----------
+(function() {
+  var down = false, moved = false, sx = 0, sl = 0;
+  scroller.addEventListener("pointerdown", function(e) {
+    if (!e.target.closest(".c")) return;
+    down = true; moved = false; sx = e.clientX; sl = scroller.scrollLeft;
+    scroller.classList.add("dragging");
+  });
+  window.addEventListener("pointermove", function(e) {
+    if (!down) return;
+    var dx = e.clientX - sx;
+    if (Math.abs(dx) > 6) moved = true;
+    scroller.scrollLeft = sl - dx;
+  });
+  window.addEventListener("pointerup", function() { down = false; scroller.classList.remove("dragging"); });
+  scroller.addEventListener("click", function(e) {
+    if (moved) return;
+    var c = e.target.closest(".c");
+    if (c) showDetail(parseInt(c.dataset.h, 10));
+  }, true);
+})();
+
+// ---------- hour detail ----------
+function showDetail(h) {
+  var d = dayOf(h), hh = (18 + h) % 24;
+  var t = D.TEMP[h], dp = D.DEW[h], v = D.CLOUD[h], lo = D.LOW[h];
+  var w = D.WSPD[h], wd = D.WDIR[h], mm = D.PRECIP[h], pp = D.PPROB[h];
+  var seeing = D.T7SEE[Math.floor(h / 3)], transp = D.T7TRANSP[Math.floor(h / 3)];
+  var lvl = darkLevel(18 + h);
+  var day = Math.min(Math.floor((18 + h) / 24), 5);
+  var ill = D.MOON_ILLUM[day];
+  var html = "<b>" + fmtDate(d) + ", " + pad(hh) + ":00</b> · cloud <b>" +
+             (v == null ? "n/a" : Math.round(v) + "%") + "</b>";
+  if (lo != null) html += " (low " + Math.round(lo) + "%)";
+  html += " · " + DARK_NAMES[lvl] + "<br>";
+  html += "temp <b>" + (t == null ? "n/a" : t + "°C") + "</b>, dew point <b>" + (dp == null ? "n/a" : dp + "°C") + "</b>, spread <b>" +
+          (t != null && dp != null ? Math.round((t - dp) * 10) / 10 + "°C" : "n/a") + "</b> · ";
+  html += "wind <b>" + (w == null ? "n/a" : w + " km/h " + compassOf(wd)) + "</b> · ";
+  html += "rain <b>" + (mm == null ? "n/a" : mm + " mm") + "</b> at <b>" + (pp == null ? "n/a" : Math.round(pp) + "%") + "</b><br>";
+  html += "seeing <b>" + (seeing == null ? "n/a" : seeing + "/8") + "</b>, transparency <b>" + (transp == null ? "n/a" : transp + "/8") + "</b> (1 = best) · ";
+  html += "moon <b>" + (moonUpAt(18 + h) ? "up" : "down") + "</b>, " + (ill == null ? "n/a" : Math.round(ill) + "%") + " illuminated";
+  el("detail").innerHTML = html;
+}
+
+// ---------- legend + footer ----------
+(function() {
+  var g = "";
+  for (var i = 0; i <= 10; i++) {
+    g += "<span style=\"display:inline-block;width:0.85rem;height:0.6rem;vertical-align:middle;background:" + cloudColor(i * 10) + ";border-right:1px solid #0a101d\"></span>";
+  }
+  el("legend").innerHTML =
+    "Total cloud, 0 → 100%: " + g + " (dark = clear)<br>" +
+    "Rows: darkness (astro dark → daylight) · low cloud · rain (blue bar = mm, background = probability) · " +
+    "wind (km/h) · dew Δ (temp − dew point: red = dew likely, blue = safe) · seeing &amp; transparency (7Timer, 1 = best, 3-hourly) · moon (tinted when up).";
+  el("foot").innerHTML = "Data: " + D.META.sources + ". Confidence capped at MEDIUM (no ERA5-ranked model reachable). " +
+    "Nights: tonight plus four outlook nights; night 3 onwards is a beyond-48 h outlook. Auto-updated daily around 14:00 Europe/London.";
+})();
+</script>
+</body>
+</html>
