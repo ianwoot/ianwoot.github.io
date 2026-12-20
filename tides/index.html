@@ -546,7 +546,7 @@
         if (px < g.m.left || px > g.W - g.m.right) { tip.style.display = "none"; return; }
         var t = g.dayStart + ((px - g.m.left) / (g.W - g.m.left - g.m.right)) * 86400000;
         var h = hLoc(t, mObj);
-        var rate = (hLoc(t + 600000, mObj) - hLoc(t - 600000, mObj)) * 30;
+        var rate = (hLoc(t + 600000, mObj) - hLoc(t - 600000, mObj)) * 3;
         tip.innerHTML = '<div class="t">' + fmtTime(t) + '</div><div class="h">' +
           h.toFixed(2) + " m &middot; " + (rate >= 0 ? "coming in" : "going out") + '</div>';
         tip.style.display = "block";
@@ -599,7 +599,7 @@
         // scrub panel
         var scrubMs = dayStart + state.scrubMin * 60000;
         var scrubH = hLoc(scrubMs, locObj);
-        var scrubRate = (hLoc(scrubMs + 600000, locObj) - hLoc(scrubMs - 600000, locObj)) * 30;
+        var scrubRate = (hLoc(scrubMs + 600000, locObj) - hLoc(scrubMs - 600000, locObj)) * 3;
         var rising = scrubRate >= 0;
         document.getElementById("scrubTime").textContent = fmtTime(scrubMs);
         document.getElementById("scrubH").textContent = scrubH.toFixed(2) + " m";
@@ -625,7 +625,7 @@
 
         // now card
         var nowH = hLoc(state.now, locObj);
-        var nowRate = (hLoc(state.now + 600000, locObj) - hLoc(state.now - 600000, locObj)) * 30;
+        var nowRate = (hLoc(state.now + 600000, locObj) - hLoc(state.now - 600000, locObj)) * 3;
         var nowRising = nowRate >= 0;
         document.getElementById("nowH").textContent = nowH.toFixed(2);
         document.getElementById("nowClock").textContent = fmtTime(state.now);
